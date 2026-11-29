@@ -24,9 +24,23 @@ const advisories = [
 
 const state = {
   loggedIn: sessionStorage.getItem('bantay-user') === 'yes',
+  name: sessionStorage.getItem('bantay-name') || 'Juan Dela Cruz',
   view: 'dashboard',
   selectedDay: 0,
   advisoryFilter: 'all',
+}
+
+// "maria.santos@example.com" -> "Maria Santos"
+function nameFromEmail(email) {
+  return email.split('@')[0]
+    .replace(/[^a-zA-Z0-9._-]/g, '')
+    .split(/[._-]+/).filter(Boolean)
+    .map(word => word[0].toUpperCase() + word.slice(1)).join(' ') || 'Fisher'
+}
+
+function initials(name) {
+  const parts = name.trim().split(/\s+/)
+  return (parts[0][0] + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase()
 }
 
 function icon(name, size = 20) {
@@ -122,7 +136,7 @@ function shell() {
     </aside>
     <button class="backdrop" aria-label="Close navigation"></button>
     <div class="main-wrap">${liquidCyan()}${seaDecor()}
-      <header class="topbar"><button class="icon-btn menu-btn" aria-label="Open menu">${icon('menu')}</button><div class="mobile-top-logo">${logo()}</div><div class="location">${icon('pin')}<span><small>YOUR LOCATION</small><strong>Cagayan de Oro</strong></span></div><div class="header-actions"><button class="notification" aria-label="Notifications">${icon('bell')}<i></i></button><span class="avatar">JD</span><div class="profile"><strong>Juan Dela Cruz</strong><small>Registered Fisher</small></div></div></header>
+      <header class="topbar"><button class="icon-btn menu-btn" aria-label="Open menu">${icon('menu')}</button><div class="mobile-top-logo">${logo()}</div><div class="location">${icon('pin')}<span><small>YOUR LOCATION</small><strong>Cagayan de Oro</strong></span></div><div class="header-actions"><button class="notification" aria-label="Notifications">${icon('bell')}<i></i></button><span class="avatar">${initials(state.name)}</span><div class="profile"><strong>${state.name}</strong><small>Registered Fisher</small></div></div></header>
       <main class="content">${renderPage()}</main>
       <nav class="bottom-nav" aria-label="Mobile navigation">${mobileNav}</nav>
     </div>
@@ -131,7 +145,7 @@ function shell() {
 
 function dashboardPage() {
   const options = shores.map(shore => `<option>${shore}</option>`).join('')
-  return `${pageHeading('TUESDAY, MAY 21', 'Maayong buntag, Juan!', 'Conditions are looking good for coastal fishing this morning.')}
+  return `${pageHeading('TUESDAY, MAY 21', `Maayong buntag, ${state.name.split(' ')[0]}!`, 'Conditions are looking good for coastal fishing this morning.')}
     <section class="status-banner"><span class="status-icon">${icon('check', 28)}</span><div><p class="eyebrow">CURRENT SEA STATUS</p><h2>Safe to sail near shore</h2><p>Conditions may change after 2:00 PM. Check advisories before leaving.</p></div><button data-view="advisories">View advisory ${icon('arrow')}</button></section>
     <div class="dashboard-grid">
       <section class="weather-card"><div class="card-title"><div><p class="eyebrow">CURRENT WEATHER</p><select aria-label="Select coastal area" class="shore-select">${options}</select></div><span>Updated 6:42 AM</span></div>
@@ -210,6 +224,8 @@ function bindEvents() {
       const password = document.querySelector('#password').value
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return showLoginError('Enter a valid email address.')
       if (password.length < 8) return showLoginError('Password must contain at least 8 characters.')
+      state.name = nameFromEmail(email)
+      sessionStorage.setItem('bantay-name', state.name)
       sessionStorage.setItem('bantay-user', 'yes')
       state.loggedIn = true
       render()
@@ -225,6 +241,7 @@ function bindEvents() {
   }))
   document.querySelector('.logout')?.addEventListener('click', () => {
     sessionStorage.removeItem('bantay-user')
+    sessionStorage.removeItem('bantay-name')
     state.loggedIn = false
     render()
   })
